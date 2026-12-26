@@ -1,0 +1,12 @@
+{"item":"x1","rater":"A","label":"low","group":"block1"}
+{"item":"x1","rater":"B","label":"low","group":"block1"}
+{"item":"x1","rater":"C","label":"low","group":"block1"}
+{"item":"x2","rater":"A","label":"low","group":"block1"}
+{"item":"x2","rater":"B","label":"high","group":"block1"}
+{"item":"x2","rater":"C","label":"low","group":"block1"}
+{"item":"x3","rater":"A","label":"high","group":"block2"}
+{"item":"x3","rater":"B","label":"high","group":"block2"}
+{"item":"x3","rater":"C","label":"high","group":"block2"}
+{"item":"x4","rater":"A","label":"high","group":"block2"}
+{"item":"x4","rater":"B","label":"high","group":"block2"}
+{"item":"x4","rater":"C","label":"low","group":"block2"}

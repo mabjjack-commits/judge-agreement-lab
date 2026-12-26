@@ -1,0 +1,13 @@
+item,rater,label
+x1,A,low
+x1,B,low
+x2,A,low
+x2,B,mid
+x3,A,mid
+x3,B,mid
+x4,A,mid
+x4,B,mid
+x5,A,high
+x5,B,low
+x6,A,high
+x6,B,high
