@@ -1,0 +1,60 @@
+{
+  "exact_kappas": {
+    "AB/AAAA/BBBB": {
+      "linear": "0",
+      "nominal": "0",
+      "quadratic": "0"
+    },
+    "AB/AABB/BBAA": {
+      "linear": "-1",
+      "nominal": "-1",
+      "quadratic": "-1"
+    },
+    "ABC/AAAAAAAAAB/AAAAAAAACA": {
+      "linear": "-1/14",
+      "nominal": "-1/19",
+      "quadratic": "-2/23"
+    },
+    "ABC/ABCCBA/ABCCBA": {
+      "linear": "1",
+      "nominal": "1",
+      "quadratic": "1"
+    },
+    "ABCDEFGHIJKLMNOPQRST/AATKTA/ATKAAA": {
+      "linear": "-2/17",
+      "nominal": "-1/7",
+      "quadratic": "-4/39"
+    },
+    "ZAQB/ZZBBQA/ZBQQAA": {
+      "linear": "5/23",
+      "nominal": "1/7",
+      "quadratic": "1/5"
+    },
+    "ZBQA/ZZBBQA/ZBQQAA": {
+      "linear": "1/2",
+      "nominal": "1/7",
+      "quadratic": "37/49"
+    },
+    "ZBQWTA/ZZZZTA/ZZTTAA": {
+      "linear": "20/47",
+      "nominal": "1/4",
+      "quadratic": "12/23"
+    }
+  },
+  "max_absolute_error": 1.1102230246251565e-16,
+  "numeric_checks": 24,
+  "omitted_labels_control": 0.6666666666666667,
+  "packages": {
+    "joblib": "1.5.3",
+    "numpy": "2.4.2",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.17.0",
+    "threadpoolctl": "3.6.0"
+  },
+  "python": "3.12.15",
+  "separate_policy_checks": {
+    "single_item": 3,
+    "zero_expected_disagreement": 3
+  },
+  "tool": "0.1.0"
+}
