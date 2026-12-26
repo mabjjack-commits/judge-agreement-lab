@@ -1,0 +1,33 @@
+name: Agreement checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check reports, validation and enumerated matrices
+        run: python -m unittest discover -s tests -v
+      - name: Build and verify the installed CLI outside the source checkout
+        run: |
+          python -m pip wheel --no-deps . -w dist
+          python -m venv "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check/bin/python" -m pip install --no-index --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          check/bin/judge-agreement-lab "$GITHUB_WORKSPACE/examples/pair.csv" --raters A,B --labels low,mid,high --weights quadratic --format json > report.json
+          check/bin/python -c 'import json; assert json.load(open("report.json"))["summary"]["kappa"] == 2/7'
+          check/bin/judge-agreement-lab "$GITHUB_WORKSPACE/examples/panel.jsonl" --raters A,B,C --labels low,high
