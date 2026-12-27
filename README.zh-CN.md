@@ -16,7 +16,7 @@ python3 -m judge_agreement_lab examples/pair.csv --raters A,B --labels low,mid,h
 python3 -m judge_agreement_lab examples/panel.jsonl --raters A,B,C --labels low,high --format json
 ```
 
-如需安装命令行程序，建议使用虚拟环境。pip 从源码构建时可能下载构建工具。若已有 wheel，可将安装命令换为 `python -m pip install --no-index --no-deps /path/to/judge_agreement_lab-0.1.0-py3-none-any.whl`，全程离线。
+如需安装命令行程序，建议使用虚拟环境。pip 从源码构建时可能下载构建工具。若已有 wheel，可将安装命令换为 `python -m pip install --no-index --no-deps /path/to/judge_agreement_lab-0.2.0-py3-none-any.whl`，全程离线。
 
 ```sh
 python3 -m venv .venv
@@ -45,6 +45,31 @@ judge-agreement-lab examples/partial.csv --raters A,B,C --labels red,blue --miss
 | `quadratic` 二次 | 4/6 | 19/24 | 17/24 | 2/7 |
 
 [三人示例](examples/panel.jsonl)中，4 项有 2 项全员一致。每项有 3 对评审，12 次两两比较中有 8 次完全一致。AB、AC、BC 的期望一致率分别是 1/2、1/2、3/8，平均为 11/24。因此 Conger κ 为 **(16/24 − 11/24)/(1 − 11/24) = 5/13**。直接平均各对的 κ 会得到 0.4，两者含义不同。
+
+## 总体结果是否由某一组主导？
+
+先按会话或题族确定分组，再看评分。完整面板可加 `--leave-one-group-out`，每次只移除一组重算。报告保留全量结果，工具不会改写输入。
+
+```sh
+python3 -m judge_agreement_lab examples/dominant.csv --raters A,B --labels x,y --leave-one-group-out
+python3 -m judge_agreement_lab examples/balanced.csv --raters A,B --labels x,y --leave-one-group-out --format json
+python3 -m judge_agreement_lab examples/panel.jsonl --raters A,B,C --labels low,high --leave-one-group-out
+```
+
+| 合成面板 | 全量 κ | 本次移除 | 剩余项数 | 观测一致率 | 移除后 κ |
+| --- | ---: | --- | ---: | ---: | ---: |
+| [一致项集中](examples/dominant.csv) | 1/3 | 第 1 组 | 4 | 0 | −1 |
+| 同一面板 | 1/3 | 第 2 或第 3 组，分别计算 | 10 | 4/5 | 3/5 |
+| [一致项均匀分布](examples/balanced.csv) | 1/2 | 任一组 | 16 | 3/4 | 1/2 |
+| [三人评审](examples/panel.jsonl) | 5/13 | 任一组 | 2 | 2/3 | 0 |
+
+第一例的 8 个一致项全在第 1 组，移除它后 κ 的变化量为 −4/3。最后一例的观测一致率始终是 2/3，标签分布变化使期望一致率从 11/24 升到 2/3。可据此检查题型构成和评分规则，不应自动剔除某一组。
+
+- 仅接受 2 至 256 个分组且所有评审均已评分的面板。缺少分组、仅一组、缺评、重复开关或使用 `--missing drop` 均退出 2。完全没出现在文件中的题或组无法识别。每轮固定评审者、码本（含未使用的等级）和权重，重新计算每位评审的边际分布。每题等权，因此大组贡献更多。
+- 独立报告 `group-sensitivity/v1` 列出全量结果和每一轮。变化量为剩余面板数值减全量数值。将原始组名按 Unicode 码点排序，从 1 开始编号，在本地对应原组。报告省略标识、标签和逐项评分，但小组计数和变化量仍可能泄露分组信息，建议只在本地查看。
+- `extremes` 列出观测一致率和 κ 的极值以及 κ 绝对变化最大的全部并列序号。每个序号单独移除，余量见 `omissions`。用精确分数比较和计算变化，最后才转为显示值。无法估计的 κ 保留原因，不参加 κ 极值计算。没有可用值时极值为 null 或 NA。仅剩一题仍可计算观测一致率，κ 沿用下文约定。
+- 描述这些变化无需假设独立同分布。组间可能相关，组数少时也无法据此推断稳定性。极值范围不代表置信区间或显著性，不能据此判断准确率。逐组移除也无法涵盖多组同时变化的影响。
+- 常规报告沿用 schema 版本 1，软件版本更新为 0.2.0。设题数 n、评审数 r、等级数 k、组数 g，解析后只累计一遍评分，再从总量中扣除各组。耗时 O(n r² + g r k² + g log g)，额外空间 O(g r k + k²)。
 
 ## 数据约定
 
@@ -93,7 +118,7 @@ x1,B,mid,session1
 
 ## 输出和复验
 
-默认输出 Markdown。JSON 版本 1 包含覆盖情况 `coverage`、各评审标签计数 `marginals`、总体统计 `summary`、含全套列联表的 `pairs`、逐类结果 `per_label`、全员一致率、警告和适用范围。`labels` 决定各计数列和列联表两个轴的顺序。比率以小数表示。无法计算的数值在 JSON 中为 null，在 Markdown 中为 NA。报告包含评审标识和标签，请使用匿名名称。报告有效时退出 0，即使 κ 无法估计也一样。输入或参数错误时退出 2，诊断写入标准错误。
+默认输出 Markdown。常规 JSON 报告（版本 1）包含覆盖情况 `coverage`、各评审标签计数 `marginals`、总体统计 `summary`、含全套列联表的 `pairs`、逐类结果 `per_label`、全员一致率、警告和适用范围。`labels` 决定各计数列和列联表两个轴的顺序。比率以小数表示。无法计算的数值在 JSON 中为 null，在 Markdown 中为 NA。报告包含评审标识和标签，请使用匿名名称。报告有效时退出 0，即使 κ 无法估计也一样。输入或参数错误时退出 2，诊断写入标准错误。
 
 ```sh
 python3 -m unittest discover -s tests -v
