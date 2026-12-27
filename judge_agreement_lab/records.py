@@ -140,7 +140,7 @@ def load_panel(path: Path, raters: str, labels: str, missing: str = "error") -> 
             retained_groups.append(groups[item])
     dropped = len(by_item) - len(ratings)
     if dropped and missing == "error":
-        raise DataError(f"{dropped} incomplete items. Use --missing drop to exclude whole items.")
+        raise DataError(f"{dropped} incomplete items. Only the standard report allows --missing drop.")
     if not ratings:
         raise DataError("no items with all declared raters")
     return Panel(judges, levels, ratings, retained_groups, {
