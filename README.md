@@ -16,7 +16,7 @@ python3 -m judge_agreement_lab examples/pair.csv --raters A,B --labels low,mid,h
 python3 -m judge_agreement_lab examples/panel.jsonl --raters A,B,C --labels low,high --format json
 ```
 
-For an installed command, use a virtual environment. Building from source with pip may download build tools. For offline installation with an existing wheel, replace the install line with `python -m pip install --no-index --no-deps /path/to/judge_agreement_lab-0.1.0-py3-none-any.whl`.
+For an installed command, use a virtual environment. Building from source with pip may download build tools. For offline installation with an existing wheel, replace the install line with `python -m pip install --no-index --no-deps /path/to/judge_agreement_lab-0.2.0-py3-none-any.whl`.
 
 ```sh
 python3 -m venv .venv
@@ -45,6 +45,31 @@ Four items match exactly. The two disagreements span one and two steps. With lin
 | `quadratic` | 4/6 | 19/24 | 17/24 | 2/7 |
 
 In the [three-rater example](examples/panel.jsonl), 2 of 4 items are unanimous. Eight of the 12 item-pair comparisons agree. Expected agreements for AB, AC and BC are 1/2, 1/2 and 3/8. Their mean is 11/24, so Conger’s κ is **(16/24 − 11/24)/(1 − 11/24) = 5/13**. Averaging the individual κ values would give 0.4, a different statistic.
+
+## Does one group drive the result?
+
+Choose the session or task family **before** reviewing the scores. With a complete panel, add `--leave-one-group-out` to see what changes when each group is omitted in turn. The full result always stays in the report. The input file is never edited.
+
+```sh
+python3 -m judge_agreement_lab examples/dominant.csv --raters A,B --labels x,y --leave-one-group-out
+python3 -m judge_agreement_lab examples/balanced.csv --raters A,B --labels x,y --leave-one-group-out --format json
+python3 -m judge_agreement_lab examples/panel.jsonl --raters A,B,C --labels low,high --leave-one-group-out
+```
+
+| Synthetic panel | Full κ | Group omitted | Items left | Observed agreement | κ after omission |
+| --- | ---: | --- | ---: | ---: | ---: |
+| [Concentrated matches](examples/dominant.csv) | 1/3 | 1 | 4 | 0 | −1 |
+| Same panel | 1/3 | 2 or 3 separately | 10 | 4/5 | 3/5 |
+| [Evenly distributed matches](examples/balanced.csv) | 1/2 | Any one | 16 | 3/4 | 1/2 |
+| [Three raters](examples/panel.jsonl) | 5/13 | Either one | 2 | 2/3 | 0 |
+
+In the first case group 1 supplies all eight matches. Removing it changes κ by −4/3. In the last case observed agreement stays at 2/3 but the expected agreement rises from 11/24 to 2/3 as the label frequencies change. Investigate the mix of items and the rubric. Do not discard a group based on this diagnostic.
+
+- Supply 2–256 distinct groups and all declared ratings. Ungrouped records, one group, incomplete panels, repeated switches or `--missing drop` exit 2. Wholly absent items or groups are invisible. The diagnostic keeps the same raters, levels (including unused ranks), weights and equal item contributions. It recomputes each rater's margins after every omission. Larger groups therefore have more weight.
+- The separate `group-sensitivity/v1` report gives the full result and every omission. Changes equal the remaining value minus the full value. Group indices start at 1 in Unicode code point order of the original group names. Map these positions locally. Names, labels and individual ratings are omitted, but small counts and changes can still reveal group information. Keep the report local.
+- `extremes` lists all tied indices for each observed or κ endpoint and for the largest absolute κ change. Each index is a separate omission. Look up remaining counts in `omissions`. Comparisons and changes use exact fractions before display. Undefined κ values stay visible with their status and are excluded from κ extrema. If no value qualifies the extremum is null (NA). One remaining item still has observed agreement. The ordinary κ rules below apply.
+- No independence assumption is needed for this description. Related groups can move together and a small number of groups gives little evidence of stability. The range is neither a confidence interval nor a significance test. Agreement cannot establish accuracy. Removing groups one at a time cannot diagnose every joint effect.
+- The standard report keeps schema version 1. Package version 0.2.0 identifies this addition. For n items, r raters, k levels and g groups, the diagnostic after parsing takes O(n r² + g r k² + g log g) time and O(g r k + k²) extra space. Counts are accumulated once, then each group is subtracted from totals.
 
 ## Data contract
 
@@ -93,7 +118,7 @@ With two raters this is Cohen’s κ. For more raters, the implementation takes 
 
 ## Reports and verification
 
-Markdown is the default. JSON schema version 1 includes `coverage`, `marginals`, `summary`, `pairs` with every count table, `per_label`, unanimity, warnings and scope. The `labels` array fixes the column order in margins and both axes of all tables. Rates are fractions. Undefined values appear as JSON null or Markdown NA. Reports contain rater IDs and labels, so use anonymous names. Successful reports return 0 even for undefined κ. Errors return 2 with diagnostics on stderr.
+Markdown is the default. The standard JSON report (schema version 1) includes `coverage`, `marginals`, `summary`, `pairs` with every count table, `per_label`, unanimity, warnings and scope. The `labels` array fixes the column order in margins and both axes of all tables. Rates are fractions. Undefined values appear as JSON null or Markdown NA. Reports contain rater IDs and labels, so use anonymous names. Successful reports return 0 even for undefined κ. Errors return 2 with diagnostics on stderr.
 
 ```sh
 python3 -m unittest discover -s tests -v
